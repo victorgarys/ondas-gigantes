@@ -1,4 +1,4 @@
-// Pedro 3D definitivo (modelado em pedro-3d/versao-10). Mesmos ossos e mesma orientação do boneco antigo: olha para +z, esquerda dele = +x.
+// Pedro 3D definitivo (modelado em pedro-3d/versao-11). Mesmos ossos e mesma orientação do boneco antigo: olha para +z, esquerda dele = +x.
 import * as THREE from 'three';import {GLTFLoader} from './gltf.js';import GLB from './pedro3d-dados.js';import {board,POSES} from './pedrinho.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{min,max,sqrt}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 const PEDRO=(await new GLTFLoader().parseAsync(Uint8Array.from(atob(GLB),c=>c.charCodeAt(0)).buffer,'')).scene;
@@ -11,8 +11,8 @@ export function buildPedro(){
  for(const n in bones)J[n]=bones[n].getWorldPosition(V());
  const arruma=o=>{if(o.isBone){o.quaternion.identity();o.scale.set(1,1,1);o.position.copy(J[o.name]).sub(o.parent.isBone?J[o.parent.name]:V());}o.children.forEach(arruma);};arruma(root);
  root.updateMatrixWorld(true);const sk=new Set();root.traverse(o=>o.skeleton&&sk.add(o.skeleton));sk.forEach(s=>s.calculateInverses());
- // no jogo o sol fica atrás dele e o filtro de cor puxa para o laranja: clareia a sombra e esfria um pouco o cabelo
- root.traverse(o=>{if(!o.isMesh)return;const a=o.material,cab=o.name=='Cabelo';if(!cab&&!/^(Pedro|Bermuda|Palpebras)/.test(o.name))return;if(cab)a.color.setRGB(.86,.98,1.22);a.emissive.copy(a.color);a.emissiveMap=a.map;a.emissiveIntensity=cab?.08:.1;if(o.name=='Palpebras'){a.emissiveIntensity=0;a.color.setRGB(.98,.86,.76);}});
+ // no jogo o sol fica atrás dele: uma parte da pintura acende sozinha, para o rosto não ficar escuro
+ root.traverse(o=>{if(!o.isMesh||o.name=='Palpebras')return;const a=o.material;a.emissive.copy(a.color);a.emissiveMap=a.map;a.emissiveIntensity=/^Cabeca/.test(o.name)?.16:.1;});
  // tornozeleira da cordinha
  const cu=new THREE.Mesh(new THREE.CylinderGeometry(.0335,.0330,.019,28,1),new THREE.MeshStandardMaterial({color:'#173f86',roughness:.7}));cu.position.set(-.002,-.087,-.019);bones.shinR.add(cu);
  return{root,bones,J,board:board(),pisca,tp:2};}
