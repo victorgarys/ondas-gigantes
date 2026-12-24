@@ -20,10 +20,13 @@ const R=ruido.userData.r,NR=512,nR=(u,v)=>{const X=(u-Math.floor(u))*NR-.5,Y=(v-
 const ondinha=(x,s)=>{const f=x+shared.travel.value,k=cl(1-Math.exp(-Math.abs(s)/16),.15,1);return k*(Math.sin(f*.11+s*.17)*.22+Math.sin(f*.23-s*.13+1)*.14+Math.sin(s*.31+f*.05)*.16+(nR(f*.012,(s+shared.time.value*3)*.012)-.5)*1.5+(nR(f*.035,s*.035)-.5)*.5);};
 // ---- estado
 let ESC=1.9;let g=novoJogo(),estado='carregando',auto={},escala=1,recorde=0;try{recorde=+localStorage.getItem('og-recorde')||0;}catch{}
-const tela=criarTela({jogar,pausar,comecar:()=>{som.iniciar();som.clique();},saiuCapa:()=>{if(!player.sai())tocaPraia();},som:()=>som.alternar(),volume:(q,v)=>{som.iniciar();som.volume(q,v);if(q=='sons')som.moeda();},volumes:som.volumes,mudo:som.mudo,camera:()=>trocarCamera(),praia:d=>{destino=((destino??mundo.atual)+d+NP)%NP;guarda(destino);tela.praia(PRAIAS[destino],true);}});
+const tela=criarTela({jogar,pausar,comecar:()=>{som.iniciar();som.clique();},saiuCapa:()=>chegaDaCapa(player.sai()),som:()=>som.alternar(),volume:(q,v)=>{som.iniciar();som.volume(q,v);if(q=='sons')som.moeda();},volumes:som.volumes,mudo:som.mudo,camera:()=>trocarCamera(),praia:d=>{destino=((destino??mundo.atual)+d+NP)%NP;guarda(destino);tela.praia(PRAIAS[destino],true);}});
 // ---- viagem entre praias: a cada 3 missões, uma cortina de espuma leva para a próxima
 const POR_PRAIA=3,vez={};let volta=0;try{volta=(+localStorage.getItem('og-volta')||0)+1;localStorage.setItem('og-volta',volta);}catch{}
 const musicaDe=p=>{const k=p.musica||p.id,l=DA_PRAIA[k];return l&&l[((vez[k]||0)+volta)%l.length];},tocaPraia=()=>{const p=mundo.praia,k=p.musica||p.id;som.musica(musicaDe(p));vez[k]=(vez[k]||0)+1;};let avisou=false;let destino=null,via=null,chegou=0,visitadas=new Set();
+// da capa para o menu: vai para a praia escolhida no player, com a mesma música
+function chegaDaCapa(f){const p=PRAIAS[f.praia],m=p.musica||p.id,n=DA_PRAIA[m].length;vez[m]=((DA_PRAIA[m].indexOf(f.k)-volta)%n+n)%n;guarda(f.praia);
+ if(f.praia!=mundo.atual){if(mundo.preparando==f.praia&&mundo.pronto){mundo.trocar();tela.praia(mundo.praia);visitadas=new Set([mundo.atual]);}else{destino=f.praia;tela.praia(p,true);return;}}tocaPraia();}
 function viajar(dt){const jogo=estado=='jogando';chegou+=dt;
  if(destino===mundo.atual&&!via)destino=null;
  if(destino!==null&&!via){mundo.preparar(destino);mundo.passo(jogo?4:10,jogo?6:26);if(mundo.pronto){via={t:0,trocou:false};som.prepara(musicaDe(PRAIAS[destino]));if(jogo)som.viagem();}}
@@ -93,12 +96,12 @@ function atualizar(dt){bases(dt,!camPronta);if(g.eventos.length)eventos();
  camera(dt);if(estado=='jogando')tela.quadro(g,POR_PRAIA-g.missao.feitas%POR_PRAIA);}
 const ouve=()=>som.quadro({perto:ss(.9,2.2,phase(g.x)),tubo:g.tubo>.3,vel:cl((g.V-6)/12),curva:cl(Math.abs(g.giroV)/3),ar:!!g.ar,sobe:g.ar?cl(1-2*g.ar.t/g.ar.T,-1,1):0,queda:!!g.queda,tam:tam.value,modo:tela.naCapa?'capa':estado});
 // player da capa: se o som estava desligado, tocar uma música liga de novo
-const player=criarPlayer(som,{primeira:musicaDe(mundo.praia),ligaSom(){if(som.mudo)document.getElementById('bsom').click();if(!som.volumes[0]){const v=document.getElementById('vmus');v.value=7;v.dispatchEvent(new Event('input'));}}});
+const player=criarPlayer(som,{faixas:PRAIAS.flatMap((p,i)=>DA_PRAIA[p.musica||p.id].map((k,j,l)=>({k,praia:i,nome:p.nome,luz:p.luz,qual:l.length>1?`música ${j+1} de ${l.length}`:''}))),primeira:musicaDe(mundo.praia),ligaSom(){if(som.mudo)document.getElementById('bsom').click();if(!som.volumes[0]){const v=document.getElementById('vmus');v.value=7;v.dispatchEvent(new Event('input'));}}});
 function tamanho(){const d=Math.min(devicePixelRatio||1,1.5)*escala,w=Math.max(2,Math.round(innerWidth*d)),h=Math.max(2,Math.round(innerHeight*d));renderer.setSize(w,h,false);pos.tamanho(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',tamanho);tamanho();
 // qualidade automática: se o computador não der conta, diminui a resolução
 let media=16,contagem=0,ult=performance.now();const fps={get v(){return 1000/media;},get escala(){return escala;}};
-function quadro(agora){requestAnimationFrame(quadro);const ms=agora-ult;ult=agora;if(parado)return;if(tela.naCapa){comandos.ler();ouve();return;}const dt=cl(ms/1000,.001,.05);if(ms<200){media+=(ms-media)*.05;if(++contagem>90){if(media>21&&escala>.5){escala=Math.max(.5,escala*.85);contagem=0;tamanho();}else if(media<12&&escala<1){escala=Math.min(1,escala*1.08);contagem=0;tamanho();}else contagem=60;}}
+function quadro(agora){requestAnimationFrame(quadro);const ms=agora-ult;ult=agora;if(parado)return;if(tela.naCapa){comandos.ler();ouve();if(player.praia!=mundo.atual&&player.livre){mundo.preparar(player.praia);if(!mundo.pronto)mundo.passo(10,26);}return;}const dt=cl(ms/1000,.001,.05);if(ms<200){media+=(ms-media)*.05;if(++contagem>90){if(media>21&&escala>.5){escala=Math.max(.5,escala*.85);contagem=0;tamanho();}else if(media<12&&escala<1){escala=Math.min(1,escala*1.08);contagem=0;tamanho();}else contagem=60;}}
  if(estado!='pausa'){simular(dt);atualizar(dt);viajar(dt);}else comandos.ler();ouve();pos.desenhar();}
 let parado=false;
 frameAt(g.x,g.i,g.f);estado='menu';simular(.02);atualizar(.02);marca('antes');pos.desenhar();marca('desenho');tela.carregou(recorde);player.abre();tela.camera(lateral);tela.praia(mundo.praia);document.title='Ondas Gigantes';requestAnimationFrame(quadro);
