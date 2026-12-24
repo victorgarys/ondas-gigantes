@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {surf,phase,brk,crestZ,tam} from './wave.js';import {noiseTex} from './tex.js';import {makeOcean} from './ocean.js';import {makeSpray} from './spray.js';import {PRAIAS,cores} from './praias.js';import {criarMundo} from './mundo.js';
-import {criarPos} from './pos.js';import {criarRastro,criarGotas} from './rastro.js';import {criarSurfista} from './surfista.js';import {novoJogo,passo,piloto,frameAt} from './fisica.js';import {criarItens} from './itens.js';import {criarSom} from './som.js';import {TRILHAS,DA_PRAIA} from './trilhas.js';import {criarTela,criarComandos} from './tela.js';
+import {criarPos} from './pos.js';import {criarRastro,criarGotas} from './rastro.js';import {criarSurfista} from './surfista.js';import {novoJogo,passo,piloto,frameAt} from './fisica.js';import {criarItens} from './itens.js';import {criarSom} from './som.js';import {TRILHAS,DA_PRAIA} from './trilhas.js';import {criarPlayer} from './player.js';import {criarTela,criarComandos} from './tela.js';
 const Q=new URLSearchParams(location.search),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},amort=(k,dt)=>1-Math.exp(-k*dt);
 const T0=performance.now(),marca=n=>Q.has('teste')&&console.log(n,(performance.now()-T0)|0);await new Promise(r=>setTimeout(r,60)); // deixa o "Carregando" aparecer
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(1);document.getElementById('cena').append(renderer.domElement);
@@ -20,10 +20,10 @@ const R=ruido.userData.r,NR=512,nR=(u,v)=>{const X=(u-Math.floor(u))*NR-.5,Y=(v-
 const ondinha=(x,s)=>{const f=x+shared.travel.value,k=cl(1-Math.exp(-Math.abs(s)/16),.15,1);return k*(Math.sin(f*.11+s*.17)*.22+Math.sin(f*.23-s*.13+1)*.14+Math.sin(s*.31+f*.05)*.16+(nR(f*.012,(s+shared.time.value*3)*.012)-.5)*1.5+(nR(f*.035,s*.035)-.5)*.5);};
 // ---- estado
 let ESC=1.9;let g=novoJogo(),estado='carregando',auto={},escala=1,recorde=0;try{recorde=+localStorage.getItem('og-recorde')||0;}catch{}
-const tela=criarTela({jogar,pausar,som:()=>som.alternar(),volume:(q,v)=>{som.iniciar();som.volume(q,v);if(q=='sons')som.moeda();},volumes:som.volumes,mudo:som.mudo,camera:()=>trocarCamera(),praia:d=>{destino=((destino??mundo.atual)+d+NP)%NP;guarda(destino);tela.praia(PRAIAS[destino],true);}});
+const tela=criarTela({jogar,pausar,comecar:()=>{som.iniciar();som.clique();},saiuCapa:()=>{if(!player.sai())tocaPraia();},som:()=>som.alternar(),volume:(q,v)=>{som.iniciar();som.volume(q,v);if(q=='sons')som.moeda();},volumes:som.volumes,mudo:som.mudo,camera:()=>trocarCamera(),praia:d=>{destino=((destino??mundo.atual)+d+NP)%NP;guarda(destino);tela.praia(PRAIAS[destino],true);}});
 // ---- viagem entre praias: a cada 3 missões, uma cortina de espuma leva para a próxima
 const POR_PRAIA=3,vez={};let volta=0;try{volta=(+localStorage.getItem('og-volta')||0)+1;localStorage.setItem('og-volta',volta);}catch{}
-const musicaDe=p=>{const k=p.musica||p.id,l=DA_PRAIA[k];return l&&l[((vez[k]||0)+volta)%l.length];},tocaPraia=()=>{const p=mundo.praia,k=p.musica||p.id;som.musica(musicaDe(p));vez[k]=(vez[k]||0)+1;};let avisou=false;tocaPraia();let destino=null,via=null,chegou=0,visitadas=new Set();
+const musicaDe=p=>{const k=p.musica||p.id,l=DA_PRAIA[k];return l&&l[((vez[k]||0)+volta)%l.length];},tocaPraia=()=>{const p=mundo.praia,k=p.musica||p.id;som.musica(musicaDe(p));vez[k]=(vez[k]||0)+1;};let avisou=false;let destino=null,via=null,chegou=0,visitadas=new Set();
 function viajar(dt){const jogo=estado=='jogando';chegou+=dt;
  if(destino===mundo.atual&&!via)destino=null;
  if(destino!==null&&!via){mundo.preparar(destino);mundo.passo(jogo?4:10,jogo?6:26);if(mundo.pronto){via={t:0,trocou:false};som.prepara(musicaDe(PRAIAS[destino]));if(jogo)som.viagem();}}
@@ -35,7 +35,7 @@ function pausar(){if(estado=='jogando'){estado='pausa';tela.tocando(TRILHAS[som.
 comandos.extra.Escape=comandos.extra.KeyP=pausar;// Ctrl+W sem querer: com partida aberta o navegador pergunta antes de fechar; em tela cheia (F) o atalho nem chega nele
 addEventListener('beforeunload',e=>{if(estado=='jogando'||estado=='pausa'){if(estado=='jogando')pausar();e.preventDefault();e.returnValue='';}});
 function telaCheia(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().then(()=>navigator.keyboard?.lock?.(['KeyW','KeyS','KeyD','KeyA'])).catch(()=>{});}
-comandos.extra.KeyF=telaCheia;comandos.extra.KeyC=()=>trocarCamera();comandos.extra.KeyM=()=>document.getElementById('bsom').click();comandos.extra.start=()=>estado=='jogando'||estado=='pausa'?pausar():jogar();
+comandos.extra.KeyF=telaCheia;comandos.extra.KeyC=()=>trocarCamera();comandos.extra.KeyM=()=>document.getElementById('bsom').click();comandos.extra.start=()=>tela.naCapa?tela.comecar():estado=='jogando'||estado=='pausa'?pausar():jogar();
 comandos.quandoAtivo(()=>estado=='jogando');// o navegador só libera som depois do primeiro toque ou tecla
 for(const e of ['pointerdown','keydown'])addEventListener(e,()=>som.iniciar());
 addEventListener('blur',()=>estado=='jogando'&&!Q.has('teste')&&pausar());document.addEventListener('visibilitychange',()=>document.hidden&&estado=='jogando'&&!Q.has('teste')&&pausar());
@@ -91,15 +91,17 @@ function atualizar(dt){bases(dt,!camPronta);if(g.eventos.length)eventos();
  rastro.passo(g.x,g.f.s,g.ar||g.queda?0:1,g.W,dt);shared.surfer.value.copy(p);shared.wake.value.w=1;borrifo(dt);gotas.envia();faiscas.envia();itens.atualizar(g,shared.time.value,ondinha,lateral?mix(1.45,1,tubSuave):1);incl+=(cl(g.giroV*.25,-1,1)-incl)*amort(6,dt);
  ESC+=((lateral&&(estado=='jogando'||estado=='pausa')?mix(2.6,2*Math.min(1,Math.pow(tam.value,.45)),tubSuave):1.9)*Math.pow(tam.value,tam.value>1?.16:.10)-ESC)*amort(3,dt);const qual=g.queda?'queda':g.ar?(g.ar.grab>.08?'grab':'aereo'):(g.tubo>.1||Math.abs(g.giroV)>1.4)?'tubo':'linha';surfista.atualizar({fw,up,side,pos:p,escala:ESC,qual,inclina:incl},dt);surfista.grupo.visible=!(g.queda&&g.queda.t>2.1)&&!(g.protege>0&&g.modo=='onda'&&estado=='jogando'&&g.tempoTotal>3&&Math.sin(g.t*28)<-.35);
  camera(dt);if(estado=='jogando')tela.quadro(g,POR_PRAIA-g.missao.feitas%POR_PRAIA);}
-const ouve=()=>som.quadro({perto:ss(.9,2.2,phase(g.x)),tubo:g.tubo>.3,vel:cl((g.V-6)/12),curva:cl(Math.abs(g.giroV)/3),ar:!!g.ar,sobe:g.ar?cl(1-2*g.ar.t/g.ar.T,-1,1):0,queda:!!g.queda,tam:tam.value,modo:estado});
+const ouve=()=>som.quadro({perto:ss(.9,2.2,phase(g.x)),tubo:g.tubo>.3,vel:cl((g.V-6)/12),curva:cl(Math.abs(g.giroV)/3),ar:!!g.ar,sobe:g.ar?cl(1-2*g.ar.t/g.ar.T,-1,1):0,queda:!!g.queda,tam:tam.value,modo:tela.naCapa?'capa':estado});
+// player da capa: se o som estava desligado, tocar uma música liga de novo
+const player=criarPlayer(som,{primeira:musicaDe(mundo.praia),ligaSom(){if(som.mudo)document.getElementById('bsom').click();if(!som.volumes[0]){const v=document.getElementById('vmus');v.value=7;v.dispatchEvent(new Event('input'));}}});
 function tamanho(){const d=Math.min(devicePixelRatio||1,1.5)*escala,w=Math.max(2,Math.round(innerWidth*d)),h=Math.max(2,Math.round(innerHeight*d));renderer.setSize(w,h,false);pos.tamanho(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',tamanho);tamanho();
 // qualidade automática: se o computador não der conta, diminui a resolução
 let media=16,contagem=0,ult=performance.now();const fps={get v(){return 1000/media;},get escala(){return escala;}};
-function quadro(agora){requestAnimationFrame(quadro);const ms=agora-ult;ult=agora;if(parado)return;const dt=cl(ms/1000,.001,.05);if(ms<200){media+=(ms-media)*.05;if(++contagem>90){if(media>21&&escala>.5){escala=Math.max(.5,escala*.85);contagem=0;tamanho();}else if(media<12&&escala<1){escala=Math.min(1,escala*1.08);contagem=0;tamanho();}else contagem=60;}}
- if(estado!='pausa'){simular(dt);atualizar(dt);viajar(dt);}ouve();pos.desenhar();}
+function quadro(agora){requestAnimationFrame(quadro);const ms=agora-ult;ult=agora;if(parado)return;if(tela.naCapa){comandos.ler();ouve();return;}const dt=cl(ms/1000,.001,.05);if(ms<200){media+=(ms-media)*.05;if(++contagem>90){if(media>21&&escala>.5){escala=Math.max(.5,escala*.85);contagem=0;tamanho();}else if(media<12&&escala<1){escala=Math.min(1,escala*1.08);contagem=0;tamanho();}else contagem=60;}}
+ if(estado!='pausa'){simular(dt);atualizar(dt);viajar(dt);}else comandos.ler();ouve();pos.desenhar();}
 let parado=false;
-frameAt(g.x,g.i,g.f);estado='menu';simular(.02);atualizar(.02);marca('antes');pos.desenhar();marca('desenho');tela.carregou(recorde);tela.camera(lateral);tela.praia(mundo.praia);document.title='Ondas Gigantes';requestAnimationFrame(quadro);
+frameAt(g.x,g.i,g.f);estado='menu';simular(.02);atualizar(.02);marca('antes');pos.desenhar();marca('desenho');tela.carregou(recorde);player.abre();tela.camera(lateral);tela.praia(mundo.praia);document.title='Ondas Gigantes';requestAnimationFrame(quadro);
 // apoio para testes automáticos (?teste)
 if(Q.has('teste'))window.OG={som,ouve,get g(){return g;},get estado(){return estado;},fps,jogar,pausar,parar(v=true){parado=v;},avanca(s,e){const n=Math.round(s*60);for(let i=0;i<n;i++){simular(1/60,e);atualizar(1/60);viajar(1/60);}pos.desenhar();},mundo,scene,info:renderer.info,tempo(s){shared.time.value+=s;},praia(i){mundo.ja(i);},get destino(){return destino;},set destino(i){destino=i;},get via(){return via&&via.t;},foto2(){pos.desenhar();},semdesenho2(){simular(1/60,true);atualizar(1/60);viajar(1/60);},semdesenho(){simular(1/60,{h:.2});atualizar(1/60);},foto(){pos.desenhar();return renderer.domElement.toDataURL('image/jpeg',.9);},cam,p};
 window.READY=1;
