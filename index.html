@@ -1,0 +1,65 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ondas Gigantes</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--agua:#06283a;--espuma:#f3fbfa;--sol:#ffc83a;--coral:#ff6a4d;--fonte:"Arial Rounded MT Bold","Segoe UI Black","Nunito","Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--agua);overflow:hidden;color:var(--espuma);font-family:var(--fonte);touch-action:none;user-select:none;-webkit-user-select:none}
+#cena canvas{display:block;width:100vw;height:100dvh}
+#placar{position:fixed;inset:0;pointer-events:none;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 18px max(22px,env(safe-area-inset-left));opacity:0;transition:opacity .25s;text-shadow:0 2px 0 #06283acc,0 0 14px #06283a88}
+.jogando #placar{opacity:1}
+#pontos{font-size:clamp(30px,4.6vw,56px);line-height:1;font-variant-numeric:tabular-nums}
+#combo{color:var(--sol);font-size:clamp(17px,2vw,24px);min-height:1.3em;margin-top:4px}
+#lt{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:15px}#barra{width:clamp(110px,14vw,180px);height:12px;border-radius:12px;background:#06283a99;overflow:hidden}#vel{height:100%;background:var(--sol);transform-origin:left}#barra.on #vel{background:var(--coral)}
+#lm{display:flex;align-items:center;gap:8px;font-size:clamp(18px,2vw,24px);margin-top:8px;font-variant-numeric:tabular-nums}#lm i{width:20px;height:20px;border-radius:50%;background:var(--sol);box-shadow:inset 0 0 0 3px #d98e00}
+#missao{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:20px;font-size:clamp(16px,1.6vw,21px)}#missao span{white-space:pre}#mb{height:6px;border-radius:6px;background:#06283a99;overflow:hidden;margin-top:6px}#mv{height:100%;background:var(--espuma);transform-origin:left;transform:scaleX(0)}
+@media (pointer:coarse){#missao{top:18px;bottom:auto;left:50%;transform:translateX(-50%);text-align:center}#avisos{top:22%!important}}
+#dir{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));display:flex;gap:14px;align-items:center}
+#vidas{display:flex;gap:7px}#vidas i{width:12px;height:34px;border-radius:50% 50% 45% 45%/65% 65% 35% 35%;background:linear-gradient(var(--coral) 45%,var(--sol) 45% 62%,var(--coral) 62%);box-shadow:0 2px 6px #06283a88}
+#dir button{pointer-events:auto;width:44px;height:44px;border:0;border-radius:12px;background:#06283a99;color:var(--espuma);font:inherit;font-size:18px;cursor:pointer}
+#bsom[aria-pressed=true]{opacity:.45;text-decoration:line-through}
+#avisos{position:absolute;left:0;right:0;top:5%;display:grid;justify-items:center;gap:8px;padding:0 16px}
+.aviso{font-size:clamp(22px,2.9vw,38px);line-height:1.05;text-align:center;animation:sobe 1.9s cubic-bezier(.16,1,.3,1) both}.aviso b{display:block;color:var(--sol);font-size:.68em;margin-top:4px;font-weight:inherit}
+.aviso.dica{font-size:clamp(17px,1.9vw,24px);animation-duration:3.6s;white-space:pre-wrap}.aviso.ruim b{color:var(--espuma)}
+@keyframes sobe{0%{opacity:0;transform:translateY(22px) scale(.86)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#tubo{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:clamp(20px,2.6vw,32px);color:var(--sol);font-variant-numeric:tabular-nums;white-space:pre}
+.painel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;padding:5vh 7vw;background:linear-gradient(90deg,#06283ae6,#06283a99 38%,#06283a00 68%);text-shadow:0 2px 12px #06283a99;overflow:auto}
+h1,h2{margin:0;font-size:clamp(44px,8.4vw,112px);line-height:.9;letter-spacing:-.02em;font-weight:inherit}h2{font-size:clamp(38px,6vw,76px)}
+.painel p{margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.45;max-width:34em}.painel .rec{color:var(--sol);min-height:1.4em}
+.acao{border:0;border-radius:16px;padding:16px 34px;background:var(--sol);color:#3a2100;font:inherit;font-size:clamp(20px,2vw,28px);cursor:pointer;box-shadow:0 5px 0 #b97a00;transition:transform .08s,box-shadow .08s}.acao:hover{background:#ffd663}.acao:active{transform:translateY(4px);box-shadow:0 1px 0 #b97a00}
+.acao.leve{background:#ffffff22;color:var(--espuma);box-shadow:none}.linha{display:flex;gap:14px;flex-wrap:wrap}
+#mp{font-size:.8em;margin-top:6px;opacity:.85}
+#praia{display:flex;align-items:center;gap:6px;margin-left:-8px}#praia div{width:clamp(210px,19vw,290px);text-align:center;line-height:1.2}#praia b{display:block;font-weight:inherit;font-size:clamp(19px,1.7vw,25px)}#praia i{display:block;font-style:normal;font-size:clamp(13px,1.05vw,16px);opacity:.85}#praia span{color:var(--sol);font-size:clamp(14px,1.15vw,17px)}#praia button{width:48px;height:48px;border:0;border-radius:14px;background:#06283a88;color:var(--espuma);font:inherit;font-size:32px;line-height:1;padding:0 0 5px;cursor:pointer}#praia button:hover{background:#06283acc}
+#cartao{position:fixed;inset:0;display:grid;place-content:start center;padding-top:14vh;text-align:center;pointer-events:none;animation:chega 2.9s cubic-bezier(.16,1,.3,1) both;text-shadow:0 4px 0 #06283a,0 0 34px #06283acc}#cnome{font-size:clamp(36px,6.4vw,96px);line-height:.95;letter-spacing:-.02em}#cluz{color:var(--sol);font-size:clamp(20px,2.6vw,36px);margin-top:10px}#conda{font-size:clamp(17px,1.9vw,27px);margin-top:6px}@keyframes chega{0%{opacity:0;transform:scale(.8)}14%{opacity:1;transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-60px)}}
+.volumes{display:grid;grid-template-columns:auto minmax(150px,280px) 5.2em;gap:10px 18px;align-items:center;font-size:clamp(17px,1.6vw,22px)}.volumes output{color:var(--sol);font-variant-numeric:tabular-nums}#tocando{margin:0;font-size:clamp(16px,1.4vw,20px)}
+.volumes input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-x}.volumes input::-webkit-slider-runnable-track{height:12px;border-radius:12px;background:linear-gradient(90deg,var(--sol) var(--v),#ffffff33 var(--v))}.volumes input::-moz-range-track{height:12px;border-radius:12px;background:linear-gradient(90deg,var(--sol) var(--v),#ffffff33 var(--v))}
+.volumes input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:var(--espuma);box-shadow:0 3px 0 #06283a88}.volumes input::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:var(--espuma)}.volumes input:focus-visible{outline:3px solid var(--espuma);outline-offset:2px;border-radius:10px}
+button:focus-visible{outline:3px solid var(--espuma);outline-offset:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:clamp(15px,1.35vw,18px);line-height:1.35;align-items:center}dt{display:flex;gap:4px}dd{margin:0}
+kbd{font:inherit;min-width:1.9em;padding:3px 8px;border-radius:7px;background:var(--espuma);color:var(--agua);text-align:center;text-shadow:none}
+#fpontos{font-size:clamp(50px,9vw,120px);line-height:1;color:var(--sol);font-variant-numeric:tabular-nums}
+#carregando{position:fixed;inset:0;display:grid;place-items:center;font-size:24px;background:var(--agua)}
+#toque{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none}
+@media (pointer:coarse){.jogando #toque{display:flex}#mp{display:none}#cartao{padding-top:23vh}#tubo{bottom:44%}dl{display:none}}
+#toque button{pointer-events:auto;border:2px solid #ffffff66;background:#06283a77;color:var(--espuma);font:inherit;font-size:24px;border-radius:50%;width:66px;height:66px;touch-action:none}#toque button.on{background:var(--sol);color:#3a2100}
+#cruz{display:grid;grid-template-areas:". c ." "e . d" ". b ."}#cruz button:nth-child(1){grid-area:c}#cruz button:nth-child(2){grid-area:e}#cruz button:nth-child(3){grid-area:d}#cruz button:nth-child(4){grid-area:b}#acoes{display:flex;align-items:flex-end;gap:12px}#toque #tp{width:104px;height:104px;font-size:20px}#toque #tt{width:80px;height:80px;font-size:17px}
+@media (max-height:560px){#cnome{font-size:34px}#cluz{font-size:17px;margin-top:4px}.painel{gap:10px;padding:3vh 6vw}h1{font-size:44px}dl{gap:4px 12px;font-size:14px}}
+@media (max-height:470px){h1 br{display:none}h1{font-size:38px}dl{gap:2px 12px}dl dt:nth-last-of-type(-n+2),dl dd:nth-last-of-type(-n+2){display:none}}
+@media (prefers-reduced-motion:reduce){.aviso{animation-name:some}@keyframes some{0%,100%{opacity:0}10%,85%{opacity:1}}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body><div id="cena"></div>
+<div id="placar"><div id="pontos">0</div><div id="combo"></div><div id="lt"><div id="barra" aria-label="Turbo"><div id="vel"></div></div>Turbo</div><div id="lm"><i></i><span id="moedas">0</span></div><div id="missao"><span id="mtxt"></span><div id="mb"><div id="mv"></div></div><div id="mp"></div></div>
+<div id="dir"><div id="vidas" role="img"></div><button id="bsom" aria-pressed="false" aria-label="Desligar o som">♪</button><button id="bpausa" aria-label="Pausar">II</button></div>
+<div id="avisos" aria-live="polite"></div><div id="tubo" hidden></div></div>
+<div id="cartao" aria-live="polite" hidden><div id="cnome"></div><div id="cluz"></div><div id="conda"></div></div>
+<div id="toque"><div id="cruz"><button data-t="c" aria-label="Subir">↑</button><button data-t="e" aria-label="Frear">←</button><button data-t="d" aria-label="Acelerar">→</button><button data-t="b" aria-label="Descer">↓</button></div><div id="acoes"><button id="tt" data-t="t">Turbo</button><button id="tp" data-t="p">Pular</button></div></div>
+<section class="painel" id="inicio" hidden><h1>Ondas <br>Gigantes</h1>
+<dl><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Subir e descer a onda. Descer dá velocidade.</dd><dt><kbd>→</kbd></dt><dd>Acelerar e fugir da espuma</dd><dt><kbd>←</kbd></dt><dd>Frear para entrar no tubo</dd><dt><kbd>Espaço</kbd></dt><dd>Pular. Perto da crista, o salto é bem maior.</dd><dt><kbd>Shift</kbd></dt><dd>Turbo. Moedas e manobras enchem a barra.</dd><dt>No ar</dt><dd><kbd>←</kbd> <kbd>→</kbd> giram, <kbd>↑</kbd> <kbd>↓</kbd> dão mortal, Espaço segura a prancha.</dd><dt><kbd>C</kbd></dt><dd>Trocar a câmera: lateral ou atrás</dd><dt><kbd>F</kbd></dt><dd>Tela cheia</dd></dl>
+<div id="praia" role="group" aria-label="Escolher a praia"><button id="pant" aria-label="Praia anterior">‹</button><div aria-live="polite"><b id="pnome"></b><span id="pluz"></span><i id="ponda"></i></div><button id="pseg" aria-label="Próxima praia">›</button></div>
+<button class="acao" id="jogar">Jogar</button><p class="rec" id="recorde0"></p></section>
+<section class="painel" id="pausa" hidden><h2>Pausa</h2><div class="linha"><button class="acao" id="seguir">Continuar</button><button class="acao leve" id="recomecar">Recomeçar</button><button class="acao leve" id="bcam">Câmera: lateral</button></div>
+<div class="volumes"><label for="vmus">Música</label><input type="range" id="vmus" min="0" max="10" step="1"><output for="vmus"></output><label for="vsom">Sons</label><input type="range" id="vsom" min="0" max="10" step="1"><output for="vsom"></output></div><p id="tocando" hidden></p></section>
+<section class="painel" id="fim" hidden><h2>Fim da onda</h2><div id="fpontos">0</div><p class="rec" id="frec"></p><p id="fdet"></p><button class="acao" id="denovo">Jogar de novo</button></section>
+<div id="carregando">Preparando a onda…</div>
+<script type="module" src="./src/jogo.js"></script></body></html>
