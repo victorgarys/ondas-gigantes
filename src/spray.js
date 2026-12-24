@@ -26,9 +26,9 @@ export function makeSpray(shared,surfer){
   add(a,[b.x*sp+u.x*l+sd.x*z,b.y*sp+u.y*l+sd.y*z,b.z*sp+u.z*l+sd.z*z],[.5+R()*1.15,R(),fine?.015+R()*.028:.14+R()*.62,fine?.8:(.02+R()*.055)*(pw<.7?.6:1)]);}
  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);
  g.setAttribute('o',new THREE.InstancedBufferAttribute(new Float32Array(o),3));g.setAttribute('v',new THREE.InstancedBufferAttribute(new Float32Array(v),3));g.setAttribute('p',new THREE.InstancedBufferAttribute(new Float32Array(p),4));
- const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...shared,brk,tam},vertexShader:`uniform float brk,tam;attribute vec3 o,v;attribute vec4 p;uniform float time;varying vec2 c;varying vec4 k;varying vec3 w;
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...shared,brk,tam},vertexShader:`uniform float brk,tam,abre,longe;attribute vec3 o,v;attribute vec4 p;uniform float time;varying vec2 c;varying vec4 k;varying vec3 w;
  void main(){float a=fract(time/p.x+p.y),t=a*p.x;bool fine=p.z<.12;float cz=-26.*(1.-exp(-o.x*o.x/16000.));w=vec3(o.x+brk,o.y*tam,cz+(o.z-cz)*tam)+v*sqrt(tam)*t*(fine?1.:1.-.3*a)+vec3(0,-(fine?4.9:1.9)*t*t,0);
   float s=p.z*(fine?1.:(.45+1.5*a)*pow(tam,.7));vec4 e=viewMatrix*vec4(w,1.);c=position.xy;float r=p.y*40.;mat2 M=mat2(cos(r),-sin(r),sin(r),cos(r));e.xy+=(M*position.xy)*s;
-  k=vec4(p.w*smoothstep(0.,fine?.05:.22,a)*pow(1.-a,1.3)*(fine?smoothstep(6.,11.,-e.z):smoothstep(1.5,6.,-e.z)),p.y,fine?1.:0.,a);gl_Position=projectionMatrix*e;}`,
+  k=vec4(p.w*smoothstep(0.,fine?.05:.22,a)*pow(1.-a,1.3)*(fine?smoothstep(6.,11.,-e.z):smoothstep(1.5,6.,-e.z)),p.y,fine?1.:0.,a);k.x*=mix(1.,smoothstep(longe-1.,longe+7.,-e.z),abre);gl_Position=projectionMatrix*e;}`,
  fragmentShader:gotaFrag});
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.renderOrder=5;return e;}

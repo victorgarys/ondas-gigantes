@@ -3,7 +3,7 @@ import {TRILHAS} from './trilhas.js';
 const le=(k,p)=>{try{const v=localStorage.getItem(k);return v===null?p:+v;}catch{return p;}},grava=(k,v)=>{try{localStorage.setItem(k,v);}catch{}},cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 /** no jogo montado as músicas vão dentro do próprio arquivo; no desenvolvimento, vêm da pasta */
 async function arquivo(k){const e=document.getElementById('mus-'+k);if(!e)return(await fetch('./musicas/'+k+'.mp3')).arrayBuffer();const r=await fetch('data:application/octet-stream;base64,'+e.textContent.trim());return r.arrayBuffer();}
-export function criarSom(){let c,fim,geral,bMus,bSom,filtro,duque,L=null,mudo=le('og-mudo',0)==1,vMus=le('og-vmusica',7),vSom=le('og-vsons',8),quer=null,at=null,uma=false,aoFim=null,fundo=false,passoN=0,ultM=0,ultGota=0,gaiv=6,tubo=false,ultT=0;const prontas=new Map();
+export function criarSom(){let c,fim,geral,bMus,bSom,filtro,duque,L=null,mudo=le('og-mudo',0)==1,vMus=le('og-vmusica',7),vSom=le('og-vsons',8),quer=null,at=null,uma=false,aoFim=null,fundo=false,tubA=null,tubS=null,passoN=0,ultM=0,ultGota=0,gaiv=6,tubo=false,ultT=0;const prontas=new Map();
  const curva=v=>Math.pow(v/10,1.6),ga=(v,d=c)=>{const g=d.createGain();g.gain.value=v;return g;};
  let chiado=null;const ruido=(q=0)=>{if(!chiado){chiado=c.createBuffer(2,c.sampleRate*5,c.sampleRate);for(let k=0;k<2;k++){const d=chiado.getChannelData(k);let a=0,b=0,e=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;a=.997*a+w*.029;b=.985*b+w*.032;e=.95*e+w*.048;d[i]=(a+b+e+w*.055)*1.5;}
    const z=c.sampleRate>>2;for(let i=0;i<z;i++){const t=i/z;d[i]=d[i]*Math.sqrt(t)+d[d.length-z+i]*Math.sqrt(1-t);}}}const s=c.createBufferSource();s.buffer=chiado;s.loop=true;s.loopEnd=4.75;s.playbackRate.value=1+q;return s;};
@@ -26,6 +26,8 @@ export function criarSom(){let c,fim,geral,bMus,bSom,filtro,duque,L=null,mudo=le
  return{get mudo(){return mudo;},get volumes(){return[vMus,vSom];},get dentro(){return c;},get saida(){return fim;},get tocando(){return at?.k;},iniciar(){if(!c)cria();else if(c.state!='running')c.resume();},
  alternar(){mudo=!mudo;grava('og-mudo',mudo?1:0);aplica();return mudo;},volume(qual,v){if(qual=='musica'){vMus=v;grava('og-vmusica',v);}else{vSom=v;grava('og-vsons',v);}aplica();},
  /** pos = ponto de partida em segundos; uma = toca uma vez e avisa em aoFim, em vez de recomeçar */
+ /** tema do tubarão: entra na hora e a música da praia some enquanto ele toca */
+ preparaTubarao(){if(c)tubA??=arquivo('tubarao').then(b=>c.decodeAudioData(b)).catch(()=>tubA=null);},async tubarao(){if(!c)return;this.preparaTubarao();const m=tubS={},b=await tubA;if(!b||tubS!=m)return;const s=c.createBufferSource(),g=ga(1);s.buffer=b;s.connect(g).connect(bMus);s.start();m.s=s;m.g=g;s.onended=()=>{if(tubS==m)tubS=null;};},paraTubarao(){if(tubS?.s)larga(tubS,.6);tubS=null;},get temTubarao(){return !!tubS;},
  musica(k,op){return toca(k,op);},paraMusica(){quer=null;if(at){larga(at,.12);at=null;}},repete(){uma=false;if(at)at.s.loop=true;},progresso(){return at&&{k:at.k,pos:cl(c.currentTime-at.t0,0,1e9)%at.dur,dur:at.dur};},set aoFim(f){aoFim=f;},/** true = a música segue com a janela escondida */set fundo(v){fundo=v;},prepara(k){if(c)pega(k);},
  /** chamado a cada quadro. tam = tamanho da onda; modo = jogando, pausa, menu ou fim */
  quadro({perto,tubo:tb,vel,curva,ar,sobe=0,queda,tam=1,modo}){if(!c)return;const t=c.currentTime,j=modo=='jogando',calmo=modo=='pausa'||modo=='capa'?0:modo=='menu'||modo=='fim'?.45:1,v=1+.22*Math.sin(t*.63)+.12*Math.sin(t*1.37+1),T=Math.pow(tam,.8),pr=j&&!ar&&!queda;
@@ -33,7 +35,7 @@ export function criarSom(){let c,fim,geral,bMus,bSom,filtro,duque,L=null,mudo=le
   prancha.g.setTargetAtTime(pr?.02+.06*vel+.20*curva:0,t,.05);prancha.f.setTargetAtTime(1700+1500*vel+500*curva,t,.08);vento.g.setTargetAtTime(j&&ar?.10+.12*Math.abs(sobe):0,t,.12);vento.f.setTargetAtTime(700+700*Math.abs(sobe),t,.12);
   if(pr&&curva>.35&&t-ultGota>.09){ultGota=t;pingos(2+curva*4|0,.12,.022,1100,3800);}
   // a música abafa dentro do tubo, na pausa e debaixo d'água
-  filtro.frequency.setTargetAtTime(modo=='pausa'?520:queda?420:tb&&j?1900:20000,t,queda?.06:.18);duque.gain.setTargetAtTime(modo=='pausa'?.45:queda?.55:j||modo=='capa'?1:.8,t,.15);
+  filtro.frequency.setTargetAtTime(modo=='pausa'?520:queda?420:tb&&j?1900:20000,t,queda?.06:.18);if(tubS?.g&&modo=='pausa')this.paraTubarao();duque.gain.setTargetAtTime(tubS?.s?.02:modo=='pausa'?.45:queda?.55:j||modo=='capa'?1:.8,t,.15);
   if(tb&&!tubo&&j)jato(1800,260,.7,.20,{q:.8});if(!tb&&tubo&&j&&!queda)jato(300,2600,.55,.20);tubo=tb;
   // gaivotas de vez em quando
   if(modo!='pausa'&&modo!='capa'&&!tb){gaiv-=Math.min(.1,t-ultT);if(gaiv<0){gaiv=9+Math.random()*14;const n=2+Math.random()*3|0,pan=Math.random()*1.6-.8;for(let i=0;i<n;i++){const q=t+.05+i*(.30+Math.random()*.08),f=1500*(.92+Math.random()*.16),o=c.createOscillator(),F=c.createBiquadFilter(),G=ga(0),P=c.createStereoPanner();o.type='sawtooth';F.type='bandpass';F.frequency.value=2300;F.Q.value=1.6;P.pan.value=pan;o.frequency.setValueAtTime(f*.75,q);o.frequency.linearRampToValueAtTime(f,q+.05);o.frequency.exponentialRampToValueAtTime(f*.62,q+.26);G.gain.setValueAtTime(0,q);G.gain.linearRampToValueAtTime(.020,q+.04);G.gain.exponentialRampToValueAtTime(.0001,q+.27);o.connect(F).connect(G).connect(P).connect(bSom);o.start(q);o.stop(q+.3);}}}ultT=t;},
