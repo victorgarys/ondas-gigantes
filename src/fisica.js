@@ -7,7 +7,9 @@ export const IDX=19,VIDAS=3;
 /** tubarão: chance por queda, hora do salto e duração da cena, em segundos */
 /** na onda grande a espuma demora mais a cuspir o Pedro para fora do paredão */
 export const atraso=()=>Math.max(0,Math.min(.6,(tam.value-.85)*.75));
-export const ATAQUE={chance:.35,dura:9.1,semTubarao:3.9};
+export const ATAQUE={chance:.20,dura:9.1,semTubarao:3.9};
+/** golfinhos: em outros 20% das quedas eles vêm brincar */
+export const BRINCA={chance:.20,dura:12.7};
 /** ponto e eixos da superfície: tx = ao longo da onda, ts = parede abaixo, up = para fora da água */
 export function frameAt(x,i,o={p:V3(),tx:V3(),ts:V3(),up:V3()}){const e=.012;o.p=surf(x,i/IDX);o.s=o.p.s;const a=surf(x,i/IDX-e),b=surf(x,i/IDX+e);o.ds=(b.s-a.s)/(2*e*IDX);o.ts.subVectors(b,a).normalize();o.tx.subVectors(surf(x+.4,i/IDX),surf(x-.4,i/IDX)).normalize();o.up.crossVectors(o.ts,o.tx).normalize();return o;}
 /** até onde dá para subir: na onda aberta é a crista; no tubo é a parede embaixo do teto */
@@ -18,7 +20,7 @@ const ev=(g,tipo,d={})=>g.eventos.push({tipo,...d});
 function premio(g,nome,base,sobe=true){const chave=nome.startsWith('Tubo')?'Tubo':nome,rep=g.ultimas.filter(n=>n==chave).length;if(chave!='Tubo'){base*=[1,.6,.35,.2,.1][Math.min(4,rep)];if(rep>2)sobe=false;}g.ultimas.push(chave);if(g.ultimas.length>5)g.ultimas.shift();
  const pts=Math.round(base*g.combo/10)*10;g.pontos+=pts;if(sobe){g.turbo=Math.min(1,g.turbo+.16);g.combo=Math.min(8,g.combo+1);g.comboT=6;g.manobras++;}ev(g,'manobra',{nome,pts});}
 const solta=g=>{g.segura=g.fundo=g.volta=0;g.rola=false;};
-function cair(g,motivo,tras=false){if(g.queda||g.protege>0)return false;g.turboOn=false;g.raio=0;g.beira=0;g.queda={t:0,motivo,tras,tubarao:!tras&&g.mar&&Math.random()<ATAQUE.chance};g.costas=false;solta(g);g.modo='queda';g.vidas--;g.combo=1;g.comboT=0;g.tubo=0;g.tuboPts=0;ev(g,'queda',{motivo,tubarao:g.queda.tubarao});return true;}
+function cair(g,motivo,tras=false){if(g.queda||g.protege>0)return false;g.turboOn=false;g.raio=0;g.beira=0;const sorte=!tras&&g.mar?Math.random():1;g.queda={t:0,motivo,tras,tubarao:sorte<ATAQUE.chance,golfinhos:sorte>=ATAQUE.chance&&sorte<ATAQUE.chance+BRINCA.chance};g.costas=false;solta(g);g.modo='queda';g.vidas--;g.combo=1;g.comboT=0;g.tubo=0;g.tuboPts=0;ev(g,'queda',{motivo,tubarao:g.queda.tubarao,golfinhos:g.queda.golfinhos});return true;}
 function renascer(g){g.fecha=0;entrar(g,1.45);ev(g,'volta');}
 /** entrada na onda: rema deitado por "dura" segundos enquanto a onda o levanta, e fica em pé em LEVANTA segundos */
 export const LEVANTA=.8;const RUMO=-1.02; // rumo da entrada: na diagonal, descendo a onda
@@ -46,8 +48,8 @@ export function passo(g,e,dt){
  if(g.combo>1&&g.modo=='onda'&&!g.tubo){g.comboT-=dt;if(g.comboT<=0)g.combo=1;}
  if(g.modo=='queda'){const q=g.queda;q.t+=dt;g.V=Math.max(2,g.V-dt*9);// a onda cospe o surfista para a frente da espuma, onde dá para ver o tombo
   const xq=Math.max(g.x,brk.value-20);g.x+=(xq-g.x)*(1-Math.exp(-dt*4))-dt*1.5;g.i+=((q.tras?6-2.6/Math.max(.8,tam.value):17.6)-g.i)*(1-Math.exp(-dt*3.2));frameAt(g.x,g.i,g.f);
-  if(e.pulo&&q.t>1.2&&!q.tubarao||e.pulo&&q.t>7.6)q.t=ATAQUE.dura+1; // Pular dispensa a cena
-  if(q.t>(q.tubarao?ATAQUE.dura:ATAQUE.semTubarao+atraso())){if(g.vidas<=0){g.modo='fim';ev(g,'fim');}else renascer(g);}return;}
+  if(e.pulo&&q.t>(q.golfinhos?4:1.2)&&!q.tubarao||e.pulo&&q.t>7.6)q.t=BRINCA.dura+1; // Pular dispensa a cena
+  if(q.t>(q.tubarao?ATAQUE.dura:q.golfinhos?BRINCA.dura:ATAQUE.semTubarao+atraso())){if(g.vidas<=0){g.modo='fim';ev(g,'fim');}else renascer(g);}return;}
  passoItens(g,dt,ev);passoMissoes(g,ev);if(g.modo=='remada'){remar(g,e,dt);return;}
  if(g.passouArgola){g.passouArgola=false;premio(g,'Na argola!',400);}
  if(g.quica){g.quica=false;if(g.modo=='onda'){premio(g,'Quá-quá! Pulo no pato',200);g.embalo=false;decolar(g,11/Math.pow(tam.value,.32),false);return;}}

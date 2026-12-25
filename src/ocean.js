@@ -18,11 +18,11 @@ export function makeOcean(shared,q=1){
   s.y+=o*k*d;
   // espuma volumosa na parte quebrada
   float ph=phaseX(x),br=smoothstep(2.9,3.9,ph)*smoothstep(-14.,-3.,s.w/tam)*smoothstep(17.,8.,s.w/tam);
-  float b=textureLod(noise,vec2(flow*.03,s.w*.045-time*.12),2.6).r,b2=textureLod(noise,vec2(flow*.09,s.w*.1-time*.2),4.).r;
-  float b3=textureLod(noise,vec2(flow*.21,s.w*.23-time*.34),5.2).r;s.y+=br*mix(1.,tam,.8)*((b-.35)*4.5+(b2-.45)*2.6+(b3-.45)*1.1);s.z+=br*((b-.4)*3.+(b2-.45)*1.6);vb=br*((b-.42)*1.3+(b2-.45)*1.5+(b3-.45)*.9);
+  float fq=1./mix(1.,tam,.65);vec2 bq=vec2(flow,s.w)*fq;float b=textureLod(noise,bq*vec2(.03,.045)-vec2(0.,time*.12*fq),2.6).r,b2=textureLod(noise,bq*vec2(.09,.1)-vec2(0.,time*.2*fq),4.).r;
+  float b3=textureLod(noise,bq*vec2(.21,.23)-vec2(0.,time*.34*fq),5.2).r;s.y+=br*mix(1.,tam,.6)*((b-.35)*4.5+(b2-.45)*2.6+(b3-.45)*1.1);s.z+=br*((b-.4)*3.+(b2-.45)*1.6);vb=br*((b-.42)*1.3+(b2-.45)*1.5+(b3-.45)*.9);
   // lábio irregular
   float lip=smoothstep(.05,.0,abs(u-7./19.))*smoothstep(1.2,2.,ph);
-  s.y+=lip*mix(1.,tam,.7)*(textureLod(noise,vec2(flow*.05,time*.05),2.).r-.5)*1.6;
+  s.y+=lip*mix(1.,tam,.7)*(textureLod(noise,vec2(flow*.05*fq,time*.05),2.).r-.5)*1.6;
   return s;}
  void main(){float x=position.x,u=position.y;vec4 s=full(x,u);vol=vb;float ex=max(.12,abs(x)*.004),eu=u<0.||u>1.?.008:4./511.; // passo inteiro da tabela de perfis: sem isso aparecem riscos
   vec3 a=full(x+ex,u).xyz-full(x-ex,u).xyz,b=full(x,u+eu).xyz-full(x,u-eu).xyz;
@@ -49,7 +49,9 @@ export function makeOcean(shared,q=1){
   float nv=max(dot(n,V),0.02);float F=.02+.98*pow(1.-nv,5.);F*=mix(.65,1.,lod);
   // sombra que a própria onda faz
   float dz=w.z-crestZ(w.x);float top=H*mix(1.,.56,smoothstep(3.,4.,ph));
-  float sh=dz>0.?smoothstep(-1.2,1.6,w.y+dz*sun.y/-sun.z-top):1.;
+  float so=smoothstep(-1.2,1.6,w.y+max(dz,0.)*sun.y/-sun.z-top);
+  // no fundo do tubo a parede passa para trás da crista: a sombra clareia aos poucos, sem risco no meio da onda
+  float dentro=max(so,.62*smoothstep(0.,-.34*H,dz));float sh=mix(1.,dentro,smoothstep(6.7,7.5,idx));
   sh=mix(sh,1.,smoothstep(1.,.3,ph)*.4);
   float mu=max(dot(-V,sun),0.);
   // corpo da água

@@ -6,8 +6,10 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.
 const VOO=.85,SOBE=1.45,MEIO=.42; // tempos em segundos; MEIO = altura do meio do corpo
 /** cena do tubarão, em segundos: susto, fuga, corrida em cima da água, bote, carona */
 export const CENA={susto:2.35,foge:2.85,corre:5.35,bote:6.35,carona:7.35};
+/** cena dos golfinhos, em segundos: um aparece, nadam juntos, ele monta, saltão, volta em pé */
+export const FESTA={chega:1.6,nada:3.3,monta:5.7,salto:8.3,cai:9.8,pe:10.4};
 export function criarQueda(surfista,{agua,espirra,gotas,shared,fala=()=>{},som=()=>{}}){const G=surfista.grupo,[corpo,prancha]=G.children,ossos={},casa=[corpo,prancha].map(o=>[o.position.clone(),o.quaternion.clone(),o.scale.clone()]);corpo.traverse(o=>{if(o.isBone)ossos[o.name]=o;});
- const pos=V(),cima=V(),frente=V(),lado=V(),M=new THREE.Matrix4(),pr=V(),eu=new THREE.Euler(),tub={pos:V(),dir:V(1,0,0),boca:0,on:false,so:false,rola:0,inc:0};let fora=false,ant=0,xo=0,zo=0;pos.agua=0;pos.tub=tub;
+ const pos=V(),cima=V(),frente=V(),lado=V(),M=new THREE.Matrix4(),pr=V(),eu=new THREE.Euler(),tub={pos:V(),dir:V(1,0,0),boca:0,on:false,so:false,rola:0,inc:0},gol=[0,1,2].map(()=>({pos:V(),dir:V(1,0,0),on:false,rola:0,bate:7}));let fora=false,ant=0,xo=0,zo=0;pos.agua=0;pos.tub=tub;pos.gol=gol;
  const limpa=()=>{if(!fora)return;fora=false;[corpo,prancha].forEach((o,i)=>{o.position.copy(casa[i][0]);o.quaternion.copy(casa[i][1]);o.scale.copy(casa[i][2]);o.visible=true;});if(G.children[2])G.children[2].visible=true;};
  const gira=(n,x=0,y=0,z=0)=>ossos[n]?.quaternion.setFromEuler(eu.set(x,y,z)),reto=()=>{for(const n in ossos)ossos[n].quaternion.identity();};
  /** corpo com a cabeça para "c" e a barriga para "f" */
@@ -20,16 +22,46 @@ export function criarQueda(surfista,{agua,espirra,gotas,shared,fala=()=>{},som=(
   for(const[s,f,e]of[['L',0,1],['R',Math.PI,-1]]){const w1=(a+f)%6.283,alto=Math.max(0,-Math.cos(w1-.6));gira('uArm'+s,w1,0,e*(.10+.30*sobe+.16*alto));gira('fArm'+s,-.95*alto-.12);gira('hand'+s,-.15);const p=a*(1.9+forte*.4)+f;gira('thigh'+s,Math.sin(p)*(.26+.16*forte)*(1-sobe*.4));gira('shin'+s,.16+.20*Math.sin(p-1.1));gira('foot'+s,.75);}
   const res=ss(.55,.95,Math.sin(a*.5));gira('hips',0,-r*.35);gira('spine',-.12);gira('chest',-.14,r*.5);gira('neck',-.32);gira('head',-.50+.30*sobe,forte?Math.sin(t*5)*.25:-res*.95,0);
   if(Math.random()<.65+forte*.35)for(let i=0;i<1+forte*3;i++){const pe=Math.random()<.6+forte*.2,u=pe?-.55:.55;gotas.solta(T,x+dx/l*u*E,w+.05,z+dz/l*u*E,(Math.random()-.5)*2-dx/l*forte*3,1+Math.random()*(2+forte*3),(Math.random()-.5)*2,.4+Math.random()*.35,.05+Math.random()*(.12+.16*forte),.35);}}
- return{pos,tub,limpa,atualizar(g,p,E){const q=g.queda;tub.on=false;if(!q){ant=0;return;}fora=true;tr=!!q.tras;const lz=tr?-1:1,tb=q.tubarao,at=atraso(),t=!tb?Math.max(0,q.t-at):q.t<2.2?Math.max(0,q.t-at)*2.2/(2.2-at):q.t,T=shared.time.value;if(t<ant)ant=0;G.matrix.identity();G.matrixWorldNeedsUpdate=true;if(G.children[2])G.children[2].visible=false;
+ /** sentado no golfinho: c = para cima, f = para a frente; festa = braços para o alto */
+ function monta(c,f,T,festa){reto();eixo(corpo.quaternion,c,f);for(const[s,e]of[['L',1],['R',-1]]){gira('thigh'+s,-1.05,0,e*.62);gira('shin'+s,1.15);gira('foot'+s,.35);gira('uArm'+s,mix(-1.15,-.1,festa),0,e*mix(.10,2.55+Math.sin(T*11+e)*.22,festa));gira('fArm'+s,mix(-.35,-.15,festa),0,0);}gira('spine',.10);gira('head',-.10,.45+Math.sin(T*2.2)*.25,Math.sin(T*5)*.08);}
+ const px=t=>xo+1.9*Math.max(0,t-FESTA.nada)*ss(0,.7,t-FESTA.nada)+2.0*Math.max(0,t-FESTA.monta)*ss(0,.8,t-FESTA.monta),pz=t=>zo+.9*ss(0,1.4,t-FESTA.nada)+.45*Math.sin(Math.max(0,t-FESTA.nada)*1.2);
+ /** salto em arco por cima da água: k de 0 a 1 */
+ function arco(o,k,x,z,vx,alto,T,E){if(k<=0||k>=1){o.on=false;return;}const w=mar(x,z),y=-1.0+4*(alto+1)*k*(1-k),v=4*(alto+1)*(1-2*k);o.on=true;o.pos.set(x,w+y,z);o.dir.set(vx,v*.62,0);const a=o.y0;if(a!==undefined&&(a<0)!=(y<0))espirra(x,w,z,y<0?80:45,y<0?5:3.6);o.y0=y;}
+ function festa(t,xe,ze,E,T,g){const F=FESTA,[A,B,C]=gol,w0=mar(xe,ze);A.rola=B.rola=C.rola=0;
+  // os dois amigos: rondam no começo e depois saltam em revezamento, um de cada lado do Pedro
+  const X=px(t),Z=pz(t);[[B,-3.1,0],[C,-4.5,.85]].forEach(([o,dz,f],i)=>{if(t<F.nada){const u=t-F.nada,x=xo+u*3.2-1.5*i+1,z=zo+dz;o.on=t>1.0;o.pos.set(x,mar(x,z)-.42+Math.sin(T*3+i*2)*.30,z);o.dir.set(1,Math.cos(T*3+i*2)*.30,0);o.y0=undefined;return;}
+   if(t>F.salto-.15&&t<F.cai+.1){const k=(t-F.salto-.12*i)/1.35;arco(o,k,X+mix(-2.6,2.6,k)+(i?-.8:.9),Z+(i?2.7:-2.7),5,2.5,T,E);return;}
+   const P=1.75,u=(t-F.nada)/P+f,k=(u%1)*1.35;arco(o,k,X+mix(-2.8,3.2,k)+i*.6,Z+dz*.85,4.6,1.7+.4*i,T,E);});
+  if(t<F.nada){ // põe a cabeça para fora e cumprimenta
+   const s=ss(F.chega,F.chega+.55,t)*(1-ss(F.nada-.35,F.nada,t)),x=xe+2.35,oi=Math.sin(T*9)*.10*s;A.on=t>1.2;A.bate=5;A.pos.set(x,mar(x,ze)-mix(2.2,-.28,s)+Math.sin(T*3)*.06,ze-.1);A.dir.set(mix(1,-.62,s)+oi,mix(-.3,1,s),.42*s);
+   const j=ss(F.chega+.5,F.chega+.75,t);pos.set(xe,w0-.06*E+Math.sin(T*3+.6)*.05-(1-ss(SOBE-.25,SOBE+.1,t))*1.9,ze);reto();eixo(corpo.quaternion,V(.10*j,1,0),V(1,0,.75));
+   gira('uArmL',-1.15*j,0,mix(1.0,.25,j)+.2*Math.sin(T*5)*(1-j));gira('fArmL',-.35);gira('uArmR',.1,0,-mix(1.0,2.0+.4*Math.sin(T*14),j));gira('fArmR',0,0,.2);for(const[s,e]of[['L',1],['R',-1]]){gira('thigh'+s,Math.sin(T*6+e)*.35);gira('shin'+s,.35);gira('foot'+s,.3);}gira('head',-.08,mix(Math.sin(ss(1.45,1.9,t)*Math.PI)*-.7,.35,j),Math.sin(T*4)*.10*j);}
+  else if(t<F.monta){ // lado a lado, subindo e descendo na superfície
+   const u=t-F.nada,x=X,z=Z,s=1-ss(0,.5,u),h=ss(0,.6,u);nada(T,9.2,x,z,px(t+.05)-X+.01,pz(t+.05)-Z,.75*s,E,t);if(Math.sin(t*3.1)>-.2)gira('head',-.35,1.0);
+   const ch=ss(F.monta-.9,F.monta,t),ax=x+mix(1.7,.7,h)*(1-ch)+.5*Math.sin(u*1.4)*(1-ch),az=z-mix(.1,1.9,h)+ch*1.9,o=T*4.4;A.on=true;A.bate=8;A.pos.set(ax,mar(ax,az)-.12+Math.sin(o)*.34*(1-ch)-ch*.9,az);A.dir.set(1,Math.cos(o)*.42*(1-ch),0);A.rola=.25*Math.sin(u*2.1);}
+  else if(t<F.cai+.10||t>=F.pe){ // montado: passeio, saltão e o final em pé
+   const pe=t>=F.pe,k=cl((t-F.salto)/(F.cai-F.salto)),no=t>=F.salto&&!pe,w=mar(X,Z),o=T*4.2,sobe=pe?ss(F.pe,F.pe+.35,t):ss(F.monta,F.monta+.45,t),alto=3.6;
+   A.on=true;A.bate=no?4:11;const y=no?-.12+4*alto*k*(1-k)-1.5*ss(.85,1,k):(pe?-.08:.12)+Math.sin(o)*.12-(1-sobe)*(pe?2.6:.9);A.pos.set(X,w+y,Z);A.dir.set(1,no?4*alto*(1-2*k)/(F.cai-F.salto)/4.4:Math.cos(o)*.12,no?0:.06*Math.cos(t*1.2));
+   const f=a1.copy(A.dir).normalize(),c=a2.set(-f.y,f.x,0).normalize(),ALT=pe?.42:.20;pos.copy(A.pos).addScaledVector(c,.40+ALT*E).addScaledVector(f,pe?.12:.34);corpo.visible=!pe||t>F.pe+.02;
+   if(pe){reto();eixo(corpo.quaternion,V(-Math.cos(o)*.10,1,Math.sin(T*3)*.08),V(.35,0,1));for(const[s,e]of[['L',1],['R',-1]]){gira('thigh'+s,-.50,0,e*.36);gira('shin'+s,.70);gira('foot'+s,-.2);}gira('uArmR',.2,0,-2.65+Math.sin(T*13)*.32);gira('fArmR',0,0,.25);gira('uArmL',.1,0,1.25+.2*Math.sin(T*5));gira('fArmL',0,0,.35);gira('spine',.10);gira('head',-.05,Math.sin(T*2)*.2,Math.sin(T*6)*.12);}
+   else monta(c.clone(),f.clone(),T,no?ss(.02,.18,k):ss(F.monta+1.0,F.monta+1.4,t)*(1-ss(F.salto-.55,F.salto-.25,t)));
+   if(!no&&Math.random()<.9)for(let i=0;i<3;i++)gotas.solta(T,X+1.7,w+.05,Z+(Math.random()-.5)*1.0,-2-Math.random()*3,.8+Math.random()*2,(Math.random()-.5)*4,.4+Math.random()*.4,.05+Math.random()*.2,.32);}
+  else{A.on=false;corpo.visible=false;pos.set(X,mar(X,Z)-.6,Z);}
+  if(passou(t,F.chega)){som('golfinhos');espirra(xe+1.75,mar(xe+1.75,ze),ze,60,3.2);}if(passou(t,F.chega+.35)){som('golfinho');fala('Olha os golfinhos!');}
+  if(passou(t,F.nada+1.1)||passou(t,F.monta+1.3)||passou(t,F.pe+.9))som('golfinho');if(passou(t,F.monta+.1)){espirra(X,mar(X,Z),Z,90,3.6);fala('Segura firme!');}
+  if(passou(t,F.salto)){espirra(X,mar(X,Z),Z,170,6);som('salto');fala('Uhuuu!');}if(passou(t,F.cai-.04)){espirra(X,mar(X,Z),Z,360,8);som('barriga');}
+  if(passou(t,F.pe+.1)){espirra(X,mar(X,Z),Z,150,5.5);fala('Amigo dos golfinhos!','+500');g.pontos+=500;}}
+ return{pos,tub,gol,limpa,atualizar(g,p,E){const q=g.queda;tub.on=false;for(const o of gol)o.on=false;if(!q){ant=0;return;}fora=true;tr=!!q.tras;const lz=tr?-1:1,tb=q.tubarao,fe=q.golfinhos,at=atraso(),t=!tb&&!fe?Math.max(0,q.t-at):q.t<2.2?Math.max(0,q.t-at)*2.2/(2.2-at):q.t,T=shared.time.value;if(t<ant)ant=0;G.matrix.identity();G.matrixWorldNeedsUpdate=true;if(G.children[2])G.children[2].visible=false;
   // prancha: quica solta, cai e vai ficando para trás com a água
   const sol=ss(0,1.3,t),bx=p.x-1.2-2.3*sol-Math.max(0,t-1.2)*.8+.25*Math.sin(T*.8),bz=p.z+lz*(.2+.7*sol),ba=mar(bx,bz),h=t<.95?2.0*Math.sin(Math.PI*t/.95):.28*Math.exp(-(t-.95)*3)*Math.abs(Math.sin((t-.95)*7)),dx=mar(bx+.8,bz)-mar(bx-.8,bz),dz=mar(bx,bz+.6)-mar(bx,bz-.6),volta=1-ss(0,.95,t);
   pr.set(bx,ba+h+.04,bz);eu.set(cl(-dz/1.2,-.5,.5)*-1+Math.sin(T*2.1)*.06+volta*6.283,-.35-volta*2.6+Math.sin(T*.6)*.12-t*.10,cl(dx/1.6,-.5,.5)+Math.sin(T*1.7)*.07+volta*1.2,'YXZ');prancha.quaternion.setFromEuler(eu);prancha.position.copy(pr);prancha.scale.setScalar(E);
   // Pedro
   const xe=p.x+.9,ze=p.z+lz*2.3;corpo.visible=true;corpo.scale.setScalar(E);let meio=MEIO;
-  if(t<CENA.foge){xo=xe+.5;zo=ze;}
+  if(fe){if(t<FESTA.nada){xo=xe;zo=ze;}}else if(t<CENA.foge){xo=xe+.5;zo=ze;}
   if(t<VOO){const k=t/VOO,a0=p.y+.42*E,a1=mar(xe,ze)-.35*E;pos.set(mix(p.x,xe,k),mix(a0,a1,k)+4*(1.7+at)*k*(1-k),mix(p.z,ze,k));const vy=a1-a0+4*(1.7+at)*(1-2*k),m=ss(.05,.65,k);reto();eixo(corpo.quaternion,V(1.1*m,mix(1,vy,m),2.3*m*1.2+.02),V(-.5,-.6,1));
    for(const[s,e,f]of[['L',1,0],['R',-1,2]]){gira('uArm'+s,mix(1.2,3.0,m)+(1-m)*Math.sin(t*22+f)*.8,0,e*(1-m)*.7);gira('fArm'+s,-(1-m)*.6);gira('thigh'+s,(1-m)*Math.sin(t*18+f*1.5)*.6);gira('shin'+s,(1-m)*.5);gira('foot'+s,.6*m);}}
   else if(t<SOBE-.25){pos.set(xe,mar(xe,ze)-2,ze);corpo.visible=false;}
+  else if(fe)festa(t,xe,ze,E,T,g);
   else if(!tb){ // sobe, sacode a água do cabelo e sai nadando para longe da onda
    const s=1-ss(SOBE+.25,SOBE+.8,t),u=Math.max(0,t-SOBE-.35),x=xe+1.9*u*ss(0,.8,u),z=ze+lz*.8*u*ss(0,1,u);nada(T,8.6,x,z,1.9,lz*.8,s,E,t);pos.y-=(1-ss(SOBE-.25,SOBE+.1,t))*1.9-s*.10*E;if(s>.2)gira('head',-.15,Math.sin(t*26)*.5*s,Math.sin(t*26+.6)*.12*s);}
   else if(t<CENA.foge){ // boia, olha para os lados... e pula de susto

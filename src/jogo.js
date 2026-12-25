@@ -73,6 +73,8 @@ function camera(dt){const T=tam.value,CT=Math.pow(T,.72),CU=Math.pow(T,.62);cons
  else if(menu&&!deLado){const a=shared.time.value*.05;cd.set(p.x+(-5+Math.sin(a)*2.5)*CT,mix(p.y*.4,3*CT,.4)+3.6*CT,p.z+18*CT);ad.set(p.x-(cam.aspect>1?4.2*CT:.5),mix(p.y,5*T,.6)+1.6,p.z-1);}
  else if(g.queda?.tubarao&&g.queda.t>1.3){ // de lado, com o Pedro e o tubarão no quadro
   const f=tombo.pos,b=tombo.tub,t=g.queda.t,voa=ss(6.1,6.6,t)*(1-ss(7.2,7.5,t)),k=t<2.4?.25:t>7.3?.75:.5,x=mix(f.x,b.on?b.pos.x:f.x,b.on?k:0),z=mix(f.z,b.on?b.pos.z:f.z,b.on?.4:0),d=mix(9.2,t>7.3?8.2:10.4,ss(2.2,3.2,t))+voa*2.5;cd.set(x+d*.34,f.agua+2.9+voa*.6,z+d);ad.set(x+.3,f.agua+.9+voa*1.3,z);}
+ else if(g.queda?.golfinhos&&g.queda.t>1.3){ // de lado, com o Pedro e a turma no quadro; no saltão a câmera sobe junto
+  const f=tombo.pos,t=g.queda.t,alto=cl((f.y-f.agua-1.2)/4),d=mix(6.6,8.8,ss(3,4.2,t))-1.2*ss(10.4,11.4,t)+alto*3.2;cd.set(f.x+d*.30,f.agua+2.0+alto*1.8,f.z+d);ad.set(f.x+.4,f.agua+.9+alto*2.4,f.z-.6);}
  else if(g.queda?.tras){const f=tombo.pos,m=ss(0,.9,g.queda.t);cd.set(p.x+3.5,Math.max(p.agua,surf(p.x,6/19).y)+mix(2.5,6.2,m),p.z+13.5);ad.set(f.x-.4,p.agua+1.1,mix(p.z,f.z,.5));} // passou por cima: a câmera sobe para ver atrás da crista
  else if(g.queda){{const f=1-Math.min(1,g.queda.t/1.1);cd.set(p.x+7.5-1.5*f,p.agua+4.2-1.2*f,p.z+11-3*f);ad.set(p.x+.9-.6*f,p.agua+1.0+.4*f,p.z+.8+.6*f);}} // vê a queda de fora da espuma
  else{const xc=Math.max(p.x-mix(8*CU,7.6*CU,tubSuave),brk.value-31);cd.set(xc,mix(p.y*.72+2.5*CU,p.y*.5+1.9*CU,tubSuave)+ar*.8,p.z+mix(6.4,4.2,tubSuave)*CU+ar*1.5);ad.set(p.x+mix(5,6,tubSuave),mix(p.y*.85+.9,p.y*.7+1,tubSuave)+ar*p.y*.13,p.z-mix(1.2,.2,tubSuave));
