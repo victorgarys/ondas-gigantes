@@ -1,23 +1,24 @@
-// Pedro 3D definitivo (modelado em pedro-3d/versao-11). Mesmos ossos e mesma orientação do boneco antigo: olha para +z, esquerda dele = +x.
-import * as THREE from 'three';import {GLTFLoader} from './gltf.js';import GLB from './pedro3d-dados.js';import {board,POSES} from './pedrinho.js';
+// Pedro 3D definitivo (modelado em pedro-3d/versao-12). Mesmos ossos e mesma orientação do boneco antigo: olha para +z, esquerda dele = +x.
+import * as THREE from 'three';import {GLTFLoader} from './gltf.js';import GLB from './pedro3d-dados.js';import {board,POSES} from './pedrinho.js';import {criarCabeca,criarPescoco} from './cabeca.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{min,max,sqrt}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 const PEDRO=(await new GLTFLoader().parseAsync(Uint8Array.from(atob(GLB),c=>c.charCodeAt(0)).buffer,'')).scene;
 const CONVES=.042,PERNA_ANTIGA=.2853; // altura do convés da prancha; perna do boneco para o qual as poses foram escritas
 export {POSES};
 export function buildPedro(){
- const root=PEDRO,bones={},J={};let pisca=null;root.updateMatrixWorld(true);
- root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary?.blink!==undefined)pisca=o;}});
+ const root=PEDRO,bones={},J={};root.updateMatrixWorld(true);
+ root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh)o.frustumCulled=false;});
  // zera a rotação de repouso dos ossos sem mexer nas articulações: as poses contam com isso
  for(const n in bones)J[n]=bones[n].getWorldPosition(V());
  const arruma=o=>{if(o.isBone){o.quaternion.identity();o.scale.set(1,1,1);o.position.copy(J[o.name]).sub(o.parent.isBone?J[o.parent.name]:V());}o.children.forEach(arruma);};arruma(root);
  root.updateMatrixWorld(true);const sk=new Set();root.traverse(o=>o.skeleton&&sk.add(o.skeleton));sk.forEach(s=>s.calculateInverses());
  // no jogo o sol fica atrás dele: uma parte da pintura acende sozinha, para o rosto não ficar escuro
- root.traverse(o=>{if(!o.isMesh||o.name=='Palpebras')return;const a=o.material;a.emissive.copy(a.color);a.emissiveMap=a.map;a.emissiveIntensity=/^Cabeca/.test(o.name)?.16:.1;});
+ root.traverse(o=>{if(!o.isMesh)return;const a=o.material;a.emissive.copy(a.color);a.emissiveMap=a.map;a.emissiveIntensity=.1;if(a.map)a.map.anisotropy=8;});
+ const {grupo:cabeca,palpebras:pisca}=criarCabeca(J.head);bones.head.add(cabeca);root.updateMatrixWorld(true);root.add(criarPescoco(bones));root.getObjectByName('Pescoco').visible=false;
  // tornozeleira da cordinha
  const cu=new THREE.Mesh(new THREE.CylinderGeometry(.0335,.0330,.019,28,1),new THREE.MeshStandardMaterial({color:'#173f86',roughness:.7}));cu.position.set(-.002,-.087,-.019);bones.shinR.add(cu);
  return{root,bones,J,board:board(),pisca,tp:2};}
 /** pisca de vez em quando */
-export function piscar(c,dt){if(!c.pisca)return;c.tp-=dt;if(c.tp<-.15)c.tp=2+Math.random()*3;c.pisca.morphTargetInfluences[c.pisca.morphTargetDictionary.blink]=c.tp<0?Math.sin(clamp(-c.tp/.15,0,1)*Math.PI):0;}
+export function piscar(c,dt){if(!c.pisca)return;c.tp-=dt;if(c.tp<-.15)c.tp=2+Math.random()*3;c.pisca.visible=c.tp<-.02&&c.tp>-.13;}
 export function pose(c,name,up=V(0,1,0)){const {root:m,bones:B,J}=c,P=typeof name=='string'?POSES[name]:name;if(!P)return;for(const n in B)B[n].quaternion.identity(); // parte sempre do corpo reto: sem isso a torção soma a cada quadro e os braços invertem
  const Q=()=>new THREE.Quaternion(),wp=b=>B[b].getWorldPosition(V());
  const setW=(b,q)=>{B[b].quaternion.copy(B[b].parent.getWorldQuaternion(Q()).invert().multiply(q));m.updateMatrixWorld(true);};

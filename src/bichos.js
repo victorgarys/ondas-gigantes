@@ -1,5 +1,5 @@
 // Bichos: gaivotas no céu, golfinhos saltando atrás da onda e o tubarão que às vezes aparece na queda
-import * as THREE from 'three';import {surf,crestZ,height,tam} from './wave.js';import {ATAQUE} from './fisica.js';
+import * as THREE from 'three';import {surf,crestZ,height,tam} from './wave.js';
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},rnd=(a=0,b=1)=>a+Math.random()*(b-a);
 // ---- formas: tudo aponta para +x, com cor em cada ponto
 /** corpo roliço: anéis [x, centro y, raio de cima, raio de baixo, raio dos lados]; cor(x,s) com s = -1 barriga, 1 costas */
@@ -18,7 +18,7 @@ function golfinho(){const D='#4f6f86',B='#e4edf0',l=[corpo(alisa([[-1.25,0,.05,.
  const g=junta(l),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),a=x*.42;P.setXY(i,Math.sin(a)/.42+Math.sin(a)*y,(Math.cos(a)-1)/.42+Math.cos(a)*y);}g.computeVertexNormals();return g;}
 function tubarao(){const D='#5d7280',B='#eef2f2',R='#b3303a',l=[corpo(alisa([[-2,.10,.05,.05,.03],[-1.6,.06,.11,.11,.08],[-1,.02,.27,.26,.21],[-.3,0,.43,.42,.37],[.3,0,.47,.45,.43],[.8,.02,.44,.36,.43],[1.05,.07,.38,.16,.41],[1.4,.12,.27,.10,.34],[1.75,.15,.13,.07,.20],[1.92,.15,.01,.01,.01]]),(x,s)=>x>.98&&s<-.45?R:s<-.12?B:D)];
  l.push(nada([[.35,.40],[.05,.75,-.22,1.08],[-.22,.72,-.36,.36]],.05,D),nada([[-1.72,.10],[-2.0,.5,-2.42,.92],[-2.2,.36,-2.06,.12],[-2.2,-.12,-2.30,-.40],[-1.95,-.2,-1.72,.02]],.04,D),nada([[-1.05,.24],[-1.2,.36,-1.32,.42],[-1.28,.28,-1.3,.18]],.03,D));
- for(const k of[-1,1]){const p=nada([[.62,0],[.3,-.35,-.12,-1.0],[.05,-.4,.05,0]],.045,D);p.rotateX(k*.95);p.translate(0,-.18,k*.32);l.push(p,bola(.055,1.28,.22,k*.285,'#fff'),bola(.036,1.30,.225,k*.318,'#070b0d'));for(let i=0;i<3;i++){const b=nada([[.62-i*.1,.14],[.56-i*.1,-.02,.60-i*.1,-.2],[.54-i*.1,-.02,.60-i*.1,.14]],.006,'#33434d');b.translate(0,0,k*.425);l.push(b);}}
+ for(const k of[-1,1]){const p=nada([[.62,0],[.3,-.35,-.12,-1.0],[.05,-.4,.05,0]],.045,D);p.rotateX(k*.95);p.translate(0,-.18,k*.32);l.push(p,bola(.115,1.20,.34,k*.235,'#fff'),bola(.058,1.285,.352,k*.285,'#070b0d'));for(let i=0;i<3;i++){const b=nada([[.62-i*.1,.14],[.56-i*.1,-.02,.60-i*.1,-.2],[.54-i*.1,-.02,.60-i*.1,.14]],.006,'#33434d');b.translate(0,0,k*.425);l.push(b);}}
  const dente=(x,y,z,d)=>{const c=new THREE.ConeGeometry(.036,.12,5);if(d<0)c.rotateX(Math.PI);c.translate(x,y+d*.05,z);return pinta(c,'#fff');},q=[];
  for(let i=0;i<=12;i++){const a=(i/12-.5)*2.5,x=1.08+Math.cos(a)*.58,z=Math.sin(a)*.31;l.push(dente(x,.02+Math.cos(a)*.02,z,-1));q.push(dente(x-1.0,.0,z*.94,1));}
  q.unshift(corpo(alisa([[-.12,-.10,.10,.24,.36],[.2,-.06,.05,.20,.35],[.5,-.03,.04,.13,.25],[.68,-.01,.03,.07,.12],[.74,0,.005,.005,.005]]),(x,s)=>s>.3?R:B));return[junta(l),junta(q)];}
@@ -47,10 +47,9 @@ export function criarBichos(scene,{gotas,shared,ondinha}){const mat=new THREE.Me
  function golfinhos(dt,p,calma){prox-=dt;if(prox<0&&!calma){grupo(p);prox=rnd(6,12);}
   for(const o of golf){if(o.t>=o.T){o.m.visible=false;continue;}o.t+=dt;if(o.t<0){o.m.visible=false;continue;}const k=cl(o.t/o.T),x=o.x+o.vx*o.t,h=height(x),z=crestZ(x)-o.zf*h,sup=agua(x,z,0,6);o.y0??=sup-1.2*o.s;const alt=surf(x,6/19).y+o.alto-o.y0,y=o.y0+4*alt*k*(1-k);
    o.m.visible=true;o.m.position.set(x,y,z);aponta(o.m,es.set(o.vx,4*alt*(1-2*k)/o.T*.8,.6),o.s);if(!o.sai&&y>sup){o.sai=true;espirra(x,sup,z,60,4.5);}if(o.sai&&!o.entra&&k>.5&&y<sup+.3){o.entra=true;espirra(x,sup,z,110,6);}}}
- // ---- tubarão: a barbatana dá a volta, some, e ele salta de boca aberta. O Pedro mergulha na hora certa.
- const [gt,gm]=tubarao(),tub=mk(gt),boca=new THREE.Mesh(gm,mat);boca.frustumCulled=false;boca.position.set(1.0,-.16,0);tub.add(boca);const D=new THREE.Vector3(.707,0,-.707),ES=1.55;let w0=0,ult=false;
- function ataque(q,p){const t=q&&q.tubarao?q.t:0,S=ATAQUE.salto,sobe=t>S&&t<S+1.15;boca.rotation.z=sobe?-.62*ss(0,.25,t-S)*(1-ss(.62,.8,t-S)):-.04;tub.visible=(t>.7&&t<S-.25)||sobe;if(!tub.visible){if(ult&&t>S){ult=false;}return;}
-  if(!sobe){const w=2.4+t*2.0,r=mix(8,3.4,ss(.7,S-.6,t)),x=p.x+Math.cos(w)*r,z=p.z+1.2+Math.sin(w)*r*.8,y=agua(x,z,14.5,19);tub.position.set(x,y-mix(1.5,.72,ss(.7,1.2,t))-1.6*ss(S-.6,S-.25,t),z);aponta(tub,es.set(-Math.sin(w),0,Math.cos(w)*.8),ES);tub.rotateY(Math.sin(t*9)*.10);if(Math.random()<.7)gotas.solta(shared.time.value,x,y+.1,z,Math.sin(w)*1.5,rnd(.6,1.6),-Math.cos(w)*1.5,.5,.12+rnd()*.2,.16);}
-  else{const k=cl((t-S)/1.15),l=mix(-5.6,5.6,k),y0=p.agua-2.2,y=y0+4*5.0*k*(1-k);tub.position.set(p.x+D.x*l-.75,y,p.z+D.z*l-.75);aponta(tub,es.set(D.x*11.2,4*5.0*(1-2*k),D.z*11.2),ES);if(!ult&&k>.12){ult=true;espirra(p.x-D.x*3.6,p.agua,p.z-D.z*3.6,260,8);w0=1;}if(w0==1&&k>.86){w0=2;espirra(p.x+D.x*3.8,p.agua,p.z+D.z*3.8,420,9);}}}
+ // ---- tubarão: quem dirige a cena é o queda.js; aqui ele só vai para o lugar certo e bate o rabo
+ const [gt,gm]=tubarao(),tub=mk(gt),boca=new THREE.Mesh(gm,mat);boca.frustumCulled=false;boca.position.set(1.0,-.16,0);tub.add(boca);const ES=1.55;
+ function ataque(o){tub.visible=!!o?.on;if(!tub.visible)return;const t=shared.time.value;tub.position.copy(o.pos);aponta(tub,es.copy(o.dir),ES);if(o.inc)tub.rotateZ(o.inc);tub.rotateY(Math.sin(t*(o.so?6:13))*.10);if(o.rola)tub.rotateX(o.rola);boca.rotation.z=o.boca;
+  if(Math.random()<.8){const w=agua(o.pos.x,o.pos.z,14,19);if(Math.abs(o.pos.y-w)<1.6)for(let i=0;i<(o.so?1:4);i++)gotas.solta(t,o.pos.x+rnd(-1.5,1.8),w+.05,o.pos.z+rnd(-.7,.7),rnd(-3,0),rnd(.6,o.so?1.6:3.4),rnd(-1.5,1.5),.5,.08+rnd()*.24,.22);}}
  let aquece=2;
- return{golf,tub,grupo,agua,espirra,atualizar(dt,g,p,pedro){gaivotas(dt,p);if(aquece){aquece--;return;}golfinhos(dt,p,!!g.queda);if(!g.queda){ult=false;w0=0;}ataque(g.queda,pedro);}};}
+ return{golf,tub,grupo,agua,espirra,atualizar(dt,g,p,pedro){gaivotas(dt,p);if(aquece){aquece--;return;}golfinhos(dt,p,!!g.queda);ataque(g.queda&&pedro.tub);}};}

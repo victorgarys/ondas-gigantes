@@ -48,4 +48,9 @@ export function criarSom(){let c,fim,geral,bMus,bSom,filtro,duque,L=null,mudo=le
  turbo:S(()=>{jato(260,3600,.9,.5,{at:.12});baque(70,130,.5,.35);}),
  viagem:S(()=>{jato(240,1900,1.7,.8,{at:.7});jato(90,240,1.8,.7,{tipo:'lowpass',at:.6});pingos(24,1.2,.035,500,2400,.6);}),
  missao:S(()=>[[0,0],[4,.09],[7,.18],[12,.30],[16,.30],[19,.30]].forEach(([n,d],i)=>nota(783.99*Math.pow(2,n/12),c.currentTime+d,i<3?.5:1.1,.12,{pan:(i%3-1)*.35}))),
+ // cena do tubarão: susto, mordida no vazio e barrigada
+ susto:S(()=>{const t=c.currentTime,o=c.createOscillator(),G=ga(0);o.type='triangle';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(1150,t+.16);o.frequency.exponentialRampToValueAtTime(700,t+.34);G.gain.setValueAtTime(.0001,t);G.gain.exponentialRampToValueAtTime(.16,t+.02);G.gain.exponentialRampToValueAtTime(.0001,t+.40);o.connect(G).connect(bSom);o.start(t);o.stop(t+.45);pingos(10,.4,.05);}),
+ nhac:S(()=>{jato(2300,900,.05,.55,{q:1.6,at:.002});jato(1500,500,.07,.45,{q:1.4,at:.002,quando:.035});baque(210,95,.09,.30);}),
+ remada:S((pan=0)=>{jato(420,1500,.30,.13,{q:.7,at:.05,pan});pingos(4,.25,.025,500,1500,.08);}),barriga:S(()=>{baque(95,30,.7,.9);jato(2400,200,1.2,.8,{at:.006});pingos(30,1.2,.05,220,1300,.15);}),
+ pato:S(()=>{const t=c.currentTime;for(const[d,f]of[[0,520],[.13,430]]){const o=c.createOscillator(),F=c.createBiquadFilter(),G=ga(0);o.type='sawtooth';F.type='bandpass';F.frequency.value=1150;F.Q.value=3.2;o.frequency.setValueAtTime(f*1.12,t+d);o.frequency.exponentialRampToValueAtTime(f*.8,t+d+.11);G.gain.setValueAtTime(.0001,t+d);G.gain.exponentialRampToValueAtTime(.30,t+d+.012);G.gain.exponentialRampToValueAtTime(.0001,t+d+.12);o.connect(F).connect(G).connect(bSom);o.start(t+d);o.stop(t+d+.14);}}),
  clique:S(()=>nota(880,c.currentTime,.14,.07))};}

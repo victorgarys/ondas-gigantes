@@ -11,15 +11,15 @@ export function criarCeu(renderer,W=4096,Hh=2048){
  float dens(vec3 p){float y=(p.y-1.1)/1.9;if(y<0.||y>1.)return 0.;
   float c=n(vec3(p.xz*.42+k.w,5.7))*.62+n(vec3(p.xz*1.05+k.w,9.))*.38;
   float shape=smoothstep(.57,.84,c+k.y-.10*smoothstep(.75,1.,dot(normalize(p),sun)));float top=shape*(1.-.1*y);
-  float b=fbm(p*2.9);float d=top-y*.95-(1.-b)*1.15+.50;return clamp(d*3.2,0.,1.)*smoothstep(0.,.05,y);}
+  float b=fbm(p*2.9);float d=top-y*.95-(1.-b)*1.15+.50;return clamp(d*4.6,0.,1.)*smoothstep(0.,.05,y);}
  void main(){float th=(v.x-.5)*6.2831853,ph=(v.y-.5)*3.14159265;vec3 r=vec3(cos(ph)*cos(th),sin(ph),cos(ph)*sin(th));
   float y=max(r.y,0.),mu=max(dot(r,sun),0.);
-  vec3 c=mix(hor,zen,pow(smoothstep(0.,.75,y),.6));
-  c=mix(c,halo,min(.95,exp(-y*11.)*(.35+.5*pow(mu,2.))*k.x));
-  c+=bril*(.30*pow(mu,7.)+.8*pow(mu,48.)+3.*pow(mu,600.));
+  vec3 c=mix(hor,zen,pow(smoothstep(0.,.62,y),.55));
+  c=mix(c,halo,min(.95,exp(-y*14.)*(.32+.5*pow(mu,2.5))*k.x));
+  c+=bril*(.13*pow(mu,9.)+.62*pow(mu,60.)+3.*pow(mu,600.));
   c+=60.*pow(bril,vec3(.72))*smoothstep(.99968,.9999,mu);
   // cirros
-  if(r.y>.02){vec2 q=r.xz/(r.y+.12);float ci=fbm(vec3(q.x*.7+q.y*.5,q.y*2.6-q.x*1.2,2.));c=mix(c,mix(vec3(.98,.95,.92),nuvL*.85,.6),smoothstep(.5,.85,ci)*min(.6,.22*k.z)*smoothstep(.02,.3,r.y));}
+  if(r.y>.02){vec2 q=r.xz/(r.y+.12);float ci=fbm(vec3(q.x*.7+q.y*.5,q.y*2.6-q.x*1.2,2.));c=mix(c,mix(vec3(.98,.95,.92),nuvL*.85,.6),smoothstep(.5,.85,ci)*min(.45,.12*k.z)*smoothstep(.02,.3,r.y));}
   if(r.y>.012){float t0=1.1/r.y,t1=min(3./r.y,90.);if(t0<80.){t1=min(t1,t0+16.);float st=(t1-t0)/96.,t=t0+st*h(vec3(v*4000.,1.)),T=1.;vec3 L=vec3(0.);
    for(int i=0;i<96;i++){vec3 p=r*t;float d=dens(p);if(d>.01){float o=0.;for(int k=1;k<7;k++)o+=dens(p+sun*float(k)*.13)*.13;
      float a=1.-exp(-d*st*9.);float yy=clamp((p.y-1.1)/1.6,0.,1.);
